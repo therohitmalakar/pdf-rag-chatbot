@@ -1,5 +1,5 @@
-from pdf_rag_chatbot.text_chunker import chunk_text
-from pdf_rag_chatbot.pdf_reader import extract_text
+from pdf_rag_chatbot.ingestion.text_chunker import chunk_text
+from pdf_rag_chatbot.ingestion.pdf_reader import extract_text
 
 
 def process_pdf(pdf_path: str) -> list[str]:

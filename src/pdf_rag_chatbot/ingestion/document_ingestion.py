@@ -4,7 +4,7 @@ from pathlib import Path
 import chromadb
 from sentence_transformers import SentenceTransformer
 
-from pdf_rag_chatbot.document_processor import process_pdf
+from pdf_rag_chatbot.ingestion.document_processor import process_pdf
 
 #load embedding model
 model = SentenceTransformer("all-MiniLM-L6-v2")

@@ -96,6 +96,7 @@ def evaluate_answer_generation(dataset, top_k: int=3):
     
     faithfulness_score = []
     relevance_score = []
+    correctness_score = []
     
     for index, test_case in enumerate(dataset, start=1):
         
@@ -115,12 +116,18 @@ def evaluate_answer_generation(dataset, top_k: int=3):
         
         relevance_result = evaluate_answer_relevance(question, retrieved_chunks, answer)
         
+        correctness_result = evaluate_answer_correctness(question, test_case["expected_answer"], answer)
+        
         faithfulness_score.append(
             faithfulness_result["faithfulness_score"]
         )
         
         relevance_score.append(
             relevance_result["relevance_score"]
+        )
+        
+        correctness_score.append(
+            correctness_result["correctness_score"]
         )
         
         print(f"\n{'=' * 50}")
@@ -132,6 +139,8 @@ def evaluate_answer_generation(dataset, top_k: int=3):
         print(f"Explanation: {faithfulness_result['explanation']}")
         print(f"Answer Relevance Score: {relevance_result['relevance_score']}")
         print(f"Explanation: {relevance_result['explanation']}")
+        print(f"Answer Correctness Score: {correctness_result['correctness_score']}")
+        print(f"Explanation: {correctness_result['explanation']}")
     
     total_cases = len(faithfulness_score)
             
@@ -145,10 +154,16 @@ def evaluate_answer_generation(dataset, top_k: int=3):
         if total_cases else 0
       )
     
+    correctness_pass_rate = (
+        sum(correctness_score) / len(correctness_score) * 100
+        if correctness_score else 0 
+        )
+    
     print("\n========== EVALUATION SUMMARY ==========")
     print(f"Total test cases: {total_cases}")
     print(f"Faithfulness pass rate: {faithfulness_pass_rate:.2f}%")
     print(f"Answer relevance pass rate: {relevance_pass_rate:.2f}%")
+    print(f"Answer Correctness Pass Rate: {correctness_pass_rate:.2f}%")
     
    
 def create_faithfulness_prompt(
@@ -292,10 +307,72 @@ def create_answer_correctness_prompt(
     question: str,
     expected_answer: str,
     generated_answer: str
-)
+) -> str:
+    
+    prompt= f"""
+    Evaluate whether the generated answer is correct
+    compared to the expected answer.
+    
+    Question:
+    {question}
+    
+    Expected Answer
+    {expected_answer}
+    
+    Generated Answer
+    {generated_answer}
+    
+    Return a JSON object
+    
+    {{
+        "correctness_score": 1 or 0,
+        "explanation": "Your explanation"
+    }}
+    
+    Rules:
+    
+    - Accept answers that express the same meaning using different wording.
+    - Do not require exact wording.
+    - Score 0 if the answer contradicts the expected answer.
+    - Do not penalize harmless additional details unless they are incorrect.
+    
+    - Score 1 if the generated answer conveys the same
+    essential facts as the expected answer.
+
+    - Score 0 if it contains incorrect or missing
+    essential information.
+
+    - Return only valid JSON.
+    """
+    
+    return prompt
+    
+
+def evaluate_answer_correctness(
+    question:str,
+    expected_answer: str,
+    generated_answer: str
+) -> dict:
+    
+    prompt = create_answer_correctness_prompt(question, expected_answer, generated_answer)
+    
+    response = claude_generate_answer(prompt)
+    
+    response = response.strip()
+    
+    if response.startswith("```"):
+        response = response.split("\n", 1)[1]
+        response = response.rsplit("```", 1)[0].strip()
+        
+    try:
+        evaluation_result = json.loads(response)
+    except json.JSONDecodeError:
+        raise ValueError(f"Claude returned invalid JSON: {response}")
+    
+    return evaluation_result
+
  
 if __name__ == "__main__":
-    
     
     dataset = load_evaluation_dataset()
     
