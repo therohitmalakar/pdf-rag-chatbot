@@ -1,0 +1,25 @@
+[project]
+name = "pdf-rag-chatbot"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Rohit", email = "rohit.malakar@deorwine.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "anthropic>=2.15.0",
+    "chromadb>=1.5.9",
+    "google-genai>=3.6.1",
+    "numpy>=2.5.5",
+    "pypdf>=7.2.0",
+    "python-dotenv>=1.2.4",
+    "sentence-transformers>=6.3.0",
+]
+
+[project.scripts]
+pdf-rag-chatbot = "pdf_rag_chatbot:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"

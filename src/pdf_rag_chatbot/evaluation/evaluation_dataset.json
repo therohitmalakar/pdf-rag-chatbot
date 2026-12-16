@@ -1,0 +1,23 @@
+[
+    {
+        "question": "Who is Rohit Malakar?",
+        "expected_answer": "He is a MERN Stack Developer with hands-on industry experience building scalable REST APIs and server-side rendered applications using React, Next.js, Node.js, and MongoDB.",
+        "relevant_chunks": ["MERN Stack Developer with hands-on industry experience building scalable REST APIs and server-side rendered applications using React, Next.js, Node.js, and MongoDB."],
+        "expected_behavior": "answer"
+    },
+    {
+        "question": "Which backend language or framewrok rohit malakar have worked on and in which company he is currently working in?",
+        "expected_answer": "Rohit Malakar has worked on node.js and express.js and he is currently working in deorwine infotech ",
+        "relevant_chunks": [
+            "Built a RESTful backend with Express.js and MongoDB (Mongoose) powering restaurant subscriptions, menu management, cart, and order billing.",
+            "Software Developer - Full Stack May 2025 – Present Deorwine Infotech"
+        ],
+        "expected_behavior": "answer"
+    },
+    {
+        "question": "How many members are currently working in deorwine infotech?",
+        "expected_answer": "The PDF does not contain this information.",
+        "relevant_chunks": [],
+        "expected_behavior": "reject"
+    }
+]
