@@ -1,5 +1,6 @@
 from pdf_rag_chatbot.claude_client import generate_answer as claude_generate_answer
 from pdf_rag_chatbot.retrieval.hybrid_search import hybrid_search
+from pdf_rag_chatbot.retrieval.reranker import rerank_chunks
 
 
 def generate_answer_from_context(
@@ -36,17 +37,23 @@ def generate_answer_from_context(
 # This function sends retrieved chunks and the question to Claude and returns its answer.
 def ask_question(question: str) -> str:
     
-    retrieved_chunks = hybrid_search(question)
+    retrieved_chunks = hybrid_search(question, top_k=10)
+    
+    reranked_chunks = rerank_chunks(
+        question,
+        retrieved_chunks,
+        top_k=3
+    )
     
     return generate_answer_from_context(
         question,
-        retrieved_chunks
+        reranked_chunks
     )
 
 
 if __name__ == "__main__":
     
-    question = "Who is Rohit Malakar"
+    question = "Which database has Rohit used in his backend projects"
     
     response = ask_question(question)
     

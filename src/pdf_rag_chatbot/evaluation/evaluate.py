@@ -5,6 +5,8 @@ from pdf_rag_chatbot.rag_pipeline import (
     generate_answer_from_context
 )
 from pdf_rag_chatbot.claude_client import generate_answer as claude_generate_answer
+from pdf_rag_chatbot.retrieval.hybrid_search import hybrid_search
+from pdf_rag_chatbot.retrieval.reranker import rerank_chunks
 
 def load_evaluation_dataset():
     dataset_path = Path(__file__).parent / "evaluation_dataset.json"
@@ -371,6 +373,28 @@ def evaluate_answer_correctness(
     
     return evaluation_result
 
+
+def evaluate_reranking(
+    dataset: list[dict],
+    candidate_k: int = 10,
+    top_k: int=3
+):
+     for index, test_case in enumerate(dataset, start=1):
+        
+        question = test_case["question"]
+        relevant_chunks = test_case["relevant_chunks"]
+        
+        # skip questions that should be rejected
+        if test_case["expected_behavior"] == "reject":
+            continue
+        
+        # Retrieve candidates using hybrid search
+        candidate_chunks = hybrid_search(
+            question,
+            top_k=candidate_k
+        )
+
+  
  
 if __name__ == "__main__":
     
