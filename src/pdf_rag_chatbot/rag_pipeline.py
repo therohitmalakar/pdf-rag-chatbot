@@ -4,14 +4,14 @@ from pdf_rag_chatbot.retrieval.reranker import rerank_chunks
 
 
 def generate_answer_from_context(
-    question: str, retrieved_chunks: list[tuple[str, float]]
+    question: str, retrieved_chunks: list[tuple[str, str, float]]
     ) -> str:
     
     if not retrieved_chunks:
         return "I couldn't find the relevant information in the documents"
     
     context = "\n\n".join(
-        document for document, score in retrieved_chunks
+        document for chunk_id, document, score in retrieved_chunks
     )
     
     prompt = f"""

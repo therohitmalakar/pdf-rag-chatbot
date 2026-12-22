@@ -3,11 +3,9 @@ from pdf_rag_chatbot.vector_store import collection
 
 
 # This function retrieves relevant PDF chunks from ChromaDB.
-def retrieve_chunks(question: str, top_k: int = 3) -> list[str]:
+def retrieve_chunks(question: str, top_k: int = 3) -> list[tuple[str, str, float]]:
     
     total_records = collection.count()
-    
-    print("\nTotal records in ChromaDB:", total_records)
     
     if total_records == 0:
         return []
@@ -23,22 +21,21 @@ def retrieve_chunks(question: str, top_k: int = 3) -> list[str]:
     if not results["documents"] or not results["documents"][0]:
         return []
     
-    print("\nRetrieved distances:", results["distances"][0])
-    
+    retrieved_ids = results["ids"][0]
     retrieved_documents = results["documents"][0]
     retrieved_distances = results["distances"][0]
     
     distance_threshold = 1.6
     
-    filtered_documents = []
+    filtered_results = []
     
-    print("\nRetrieved documents:", results["documents"][0])
     
-    for document, distance in zip(
+    for chunk_id, document, distance in zip(
+        retrieved_ids,
         retrieved_documents,
         retrieved_distances
     ):
         if distance <= distance_threshold:
-            filtered_documents.append(document)
+            filtered_results.append((chunk_id, document, distance))
             
-    return filtered_documents
+    return filtered_results

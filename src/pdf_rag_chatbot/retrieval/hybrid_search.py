@@ -3,33 +3,37 @@ from pdf_rag_chatbot.retrieval.keyword_search import keyword_search
 
 
 def reciprocal_rank_fusion(
-    semantic_results: list[str],
-    keyword_results: list[str],
+    semantic_results: list[tuple[str, str, float]],
+    keyword_results: list[tuple[str, str, float]],
     k: int=60
-) -> list[tuple[str, float]]:
+) -> list[tuple[str, str, float]]:
     
     scores = {}
+    documents = {}
     
     rankings = [semantic_results, keyword_results]
     
     for ranking in rankings:
-        for rank, document in enumerate(ranking, start=1):
+        for rank, (chunk_id, document, _) in enumerate(ranking, start=1):
             
-            if document not in scores:
-                scores[document] = 0
-                
-            scores[document] += 1 / (k + rank)
+            scores[chunk_id] = scores.get(chunk_id, 0) + 1 /(k + rank)
             
-    ranked_documents = sorted(
-        scores.items(),
-        key= lambda item: item[1],
-        reverse= True
+            documents[chunk_id] = document
+            
+    ranked_ids  = sorted(
+        scores,
+        key = scores.get,
+        reverse=True
     )
+            
     
-    return ranked_documents
+    return [
+         (chunk_id, documents[chunk_id], scores[chunk_id])
+        for chunk_id in ranked_ids
+        ]
     
     
-def hybrid_search(question: str, top_k: int=3) -> list[tuple[str, float]]:
+def hybrid_search(question: str, top_k: int=3):
     
     semantic_results = retrieve_chunks(question, top_k)
     keyword_results = keyword_search(question, top_k)

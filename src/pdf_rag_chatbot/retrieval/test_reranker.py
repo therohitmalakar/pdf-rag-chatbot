@@ -1,21 +1,24 @@
 from pdf_rag_chatbot.retrieval.hybrid_search import hybrid_search
 from pdf_rag_chatbot.retrieval.reranker import rerank_chunks
 
+question = "What is Rohit's email address?"
 
-question = "Which database has Rohit used in his backend projects?"
+hybrid_results = hybrid_search(question, top_k=10)
 
+print("\nBEFORE RERANKING")
+for chunk_id, document, score in hybrid_results:
+    print("ID:", chunk_id)
+    print("RRF Score:", score)
 
-retrieved_chunks = hybrid_search(question, top_k=10)
-
-
-reranked_chunks = rerank_chunks(
+reranked_results = rerank_chunks(
     question,
-    retrieved_chunks,
+    hybrid_results,
     top_k=3
 )
 
-
-for document, score in reranked_chunks:
-    print("Relevance Score:", score)
-    print("Document:", document)
-    print("-" * 50)
+print("\nAFTER RERANKING")
+for chunk_id, document, score in reranked_results:
+    print("ID:", chunk_id)
+    print("CrossEncoder Score:", score)
+    print("Document:", document[:150])
+    print("-" * 40)

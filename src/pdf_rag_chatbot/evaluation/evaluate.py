@@ -1,9 +1,7 @@
 import json
 from pathlib import Path
-from pdf_rag_chatbot.rag_pipeline import (
-    retrieve_chunks,
-    generate_answer_from_context
-)
+from pdf_rag_chatbot.rag_pipeline import generate_answer_from_context
+from pdf_rag_chatbot.retrieval.semantic_search import retrieve_chunks
 from pdf_rag_chatbot.claude_client import generate_answer as claude_generate_answer
 from pdf_rag_chatbot.retrieval.hybrid_search import hybrid_search
 from pdf_rag_chatbot.retrieval.reranker import rerank_chunks
@@ -393,7 +391,80 @@ def evaluate_reranking(
             question,
             top_k=candidate_k
         )
+        
+        before_reranking = candidate_chunks[:top_k]
+        
+        after_reranking = rerank_chunks(
+            question,
+            candidate_chunks,
+            top_k=top_k
+        )
+        
+        # calculating metrics for both results
+        before_metrics = calculate_retrieval_metrics(
+            before_reranking,
+            relevant_chunks,
+            top_k
+        )
+        
+        after_metrics = calculate_retrieval_metrics(
+            after_reranking,
+            relevant_chunks,
+            top_k
+        )
+        
+        print(f"\nTest Case {index}: {question}")
+        print("\nBefore Reranking:")
+        print(f"Precision@{top_k}: {before_metrics['precision']:.2%}")
+        print(f"Recall@{top_k}: {before_metrics['recall']:.2%}")
 
+        print("\nAfter Reranking:")
+        print(f"Precision@{top_k}: {after_metrics['precision']:.2%}")
+        print(f"Recall@{top_k}: {after_metrics['recall']:.2%}")
+
+        print("-" * 60)
+
+
+def calculate_retrieval_metrics(
+    retrieved_chunks: list[tuple[str, float]],
+    relevant_chunks: list[str],
+    top_k:int
+) -> dict:
+    
+    normalized_relevant = [
+        normalize_text(chunk)
+        for chunk in relevant_chunks
+    ]
+    
+    matched_relevant = set()
+    relevant_retrieved_count = 0
+    
+    for document, score in retrieved_chunks:
+        
+        normalized_document = normalize_text(document)
+        
+        matched_indices = {
+            index
+            for index, expected_chunk in enumerate(normalized_relevant)
+            if expected_chunk in normalized_document
+        }
+        
+        if matched_indices:
+            relevant_retrieved_count += 1
+            matched_relevant.update(matched_indices)
+            
+    precision = relevant_retrieved_count / top_k if top_k else 0
+    
+    recall = (
+        len(matched_relevant) / len(relevant_chunks)
+        if relevant_chunks else 0
+    )
+    
+    return {
+        "precision": precision,
+        "recall": recall
+    }
+    
   
  
 if __name__ == "__main__":
@@ -402,9 +473,11 @@ if __name__ == "__main__":
     
     validate_dataset(dataset)
     
-    evaluate_retrieval(dataset, top_k=3)
+    evaluate_reranking(dataset)
     
-    evaluate_answer_generation(dataset, top_k=3)
+    # evaluate_retrieval(dataset, top_k=3)
     
-    print("Total test cases:", len(dataset))
+    # evaluate_answer_generation(dataset, top_k=3)
+    
+    # print("Total test cases:", len(dataset))
     

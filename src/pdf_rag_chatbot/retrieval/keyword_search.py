@@ -10,13 +10,16 @@ def tokenize(text: str) -> list[str]:
     return re.findall(pattern, text.lower())
 
 
-def keyword_search(question: str, top_k: int=3) -> list[str]:
+def keyword_search(
+    question: str, top_k: int=3
+    ) -> list[tuple[str, str, float]]:
     
     results = collection.get(
         where= {"source": "rohit.pdf"},
         include= ["documents"]
     )
     
+    ids = results["ids"]
     documents = results["documents"]
     
     if not documents:
@@ -33,10 +36,6 @@ def keyword_search(question: str, top_k: int=3) -> list[str]:
     
     scores = bm25.get_scores(tokenized_query)
     
-    print("\nTokenized query:", tokenized_query)
-    print("\nBM25 scores:", scores)
-    print("\nDocuments:", documents)
-    
     ranked_indices = sorted(
         range(len(scores)),
         key=lambda index: scores[index],
@@ -44,7 +43,7 @@ def keyword_search(question: str, top_k: int=3) -> list[str]:
     )
     
     return [
-        documents[index]
+        (ids[index], documents[index], float(scores[index]))
         for index in ranked_indices[:top_k]
         if scores[index] > 0
     ]
